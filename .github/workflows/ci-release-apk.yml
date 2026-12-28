@@ -1,0 +1,37 @@
+name: Build QuickTile Release APK
+
+on:
+  push:
+    branches: [ci/release-9556012]
+
+permissions:
+  contents: read
+
+jobs:
+  release-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6.5.0
+      - name: Build minified release APK
+        run: ./gradlew :app:assembleRelease
+      - name: Sign and verify installable CI APK
+        shell: bash
+        run: |
+          sdkmanager 'build-tools;35.0.0'
+          build_tools="$ANDROID_HOME/build-tools/35.0.0"
+          keystore="$RUNNER_TEMP/quicktile-ci.jks"
+          apk=quick-tile-settings-2.0.0-9556012-ci.apk
+          keytool -genkeypair -keystore "$keystore" -storepass android -keypass android -alias quicktile-ci -dname 'CN=QuickTile CI' -keyalg RSA -keysize 2048 -validity 10000
+          "$build_tools/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/quicktile-aligned.apk"
+          "$build_tools/apksigner" sign --ks "$keystore" --ks-pass pass:android --out "$apk" "$RUNNER_TEMP/quicktile-aligned.apk"
+          "$build_tools/apksigner" verify --verbose "$apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: quick-tile-settings-2.0.0-9556012-ci
+          path: quick-tile-settings-2.0.0-9556012-ci.apk
+          if-no-files-found: error
