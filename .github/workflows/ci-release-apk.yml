@@ -22,7 +22,7 @@ jobs:
       - name: Sign and verify installable CI APK
         shell: bash
         run: |
-          sdkmanager 'build-tools;35.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
           build_tools="$ANDROID_HOME/build-tools/35.0.0"
           keystore="$RUNNER_TEMP/quicktile-ci.jks"
           apk=quick-tile-settings-2.0.0-9556012-ci.apk
